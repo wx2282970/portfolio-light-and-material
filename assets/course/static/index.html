@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Work 01 · 几何构成（静态）· p5.js</title>
+<script src="https://fastly.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #F2F0EA; --ink: #121316; --ink-2: #56574F;
+    --red: #D8232A; --blue: #1B3A6B;
+    --line: rgba(18, 19, 22, .16);
+    --sans: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --display: "Helvetica Neue", "Arial Black", Impact, system-ui, sans-serif;
+  }
+  html, body { height: 100%; overflow: hidden; background: var(--paper); }
+  body { color: var(--ink); font-family: var(--sans); }
+  canvas { display: block !important; position: fixed; inset: 0; z-index: 0; }
+
+  .overlay { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+  .overlay a { pointer-events: auto; }
+  a { color: inherit; text-decoration: none; }
+  /* 被作品集 iframe 内嵌时（?embed=1），隐去独立的题头与说明，避免与外壳重复 */
+  .embed .bar, .embed .caption { display: none; }
+
+  .bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 16px 26px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(242,240,234,.94), rgba(242,240,234,0));
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .bar .no { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bar .no i { width: 9px; height: 9px; background: var(--red); display: inline-block; }
+  .bar .back { margin-left: auto; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .bar .back:hover { color: var(--red); border-bottom-color: var(--red); }
+
+  .titleblock {
+    position: absolute; right: 26px; bottom: 26px;
+    border: 1px solid var(--line); background: rgba(242,240,234,.92);
+    padding: 14px 16px; min-width: 212px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .titleblock .row { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; color: var(--ink-2); }
+  .titleblock .row b { color: var(--ink); font-weight: 700; }
+  .titleblock .row:first-child { border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 5px; }
+  .titleblock .row:first-child span {
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: 15px;
+    letter-spacing: -.01em; color: var(--ink); text-transform: uppercase;
+  }
+
+  .caption {
+    position: absolute; left: 26px; bottom: 26px; max-width: 340px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em; line-height: 1.9;
+    text-transform: uppercase; color: var(--ink-2);
+  }
+  .caption b { color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .titleblock { display: none; }
+    .caption { right: 22px; bottom: 18px; left: 22px; max-width: none; }
+    .bar { padding: 12px 18px; font-size: 9.5px; letter-spacing: .1em; }
+  }
+</style>
+</head>
+<body>
+<div class="overlay">
+  <div class="bar">
+    <span class="no"><i></i>Plate 01 · Static Composition</span>
+    <span>p5.js / No Draw Loop</span>
+  </div>
+
+  <div class="titleblock">
+    <div class="row"><span>GEOMETRIC ORDER</span></div>
+    <div class="row"><span>Artist</span><b>Wang Jiayi</b></div>
+    <div class="row"><span>Course</span><b>Interactive Prog.</b></div>
+    <div class="row"><span>Year</span><b>2026 Fall</b></div>
+    <div class="row"><span>Method</span><b>p5.js · setup()</b></div>
+    <div class="row"><span>Colors</span><b>05</b></div>
+  </div>
+
+  <div class="caption">
+    <b>径向秩序</b> — 12 个朱红菱形、24 个墨色与蓝图纸色圆点、3 层同心环，全部由 for 循环按角度生成；整页只绘制一帧，没有 draw 循环。
+  </div>
+</div>
+
+<script>
+if (/[?&]embed=1/.test(location.search)) document.body.classList.add('embed');
+</script>
+<script>
+/* =========================================================
+   作业一 · 静态构成
+   要求：纯静态（无 draw）、for 循环生成重复元素、配色 ≤ 5
+   ========================================================= */
+const C = {
+  paper: '#F2F0EA',
+  ink:   '#121316',
+  red:   '#D8232A',
+  blue:  '#1B3A6B',
+  grey:  '#C7C3B6'
+};
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+  noLoop();               // 静态：不进入 draw 循环
+  paint();
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  paint();                // 手动重绘一帧
+}
+
+function paint() {
+  background(C.paper);
+  blueprintGrid();
+
+  const cx = width / 2;
+  const cy = height / 2 - 8;
+  const R = Math.min(width, height) * 0.40;
+
+  push();
+  translate(cx, cy);
+
+  /* 1. 同心环：3 层，粗细递减 */
+  for (let i = 0; i < 3; i++) {
+    noFill();
+    stroke(C.ink);
+    strokeWeight(i === 0 ? 2.4 : 1);
+    circle(0, 0, R * (0.42 + i * 0.28));
+  }
+
+  /* 2. 中心核：朱红实心 + 纸白镂空 */
+  noStroke();
+  fill(C.red);
+  circle(0, 0, R * 0.11);
+  fill(C.paper);
+  circle(0, 0, R * 0.05);
+
+  /* 3. 12 个朱红菱形，沿圆周均匀分布 */
+  for (let i = 0; i < 12; i++) {
+    const a = (TWO_PI / 12) * i - HALF_PI;
+    const r = R * 0.42;
+    push();
+    translate(cos(a) * r, sin(a) * r);
+    rotate(a);
+    fill(C.red);
+    noStroke();
+    quad(0, -R * 0.052, R * 0.032, 0, 0, R * 0.052, -R * 0.032, 0);
+    pop();
+  }
+
+  /* 4. 24 个交替色圆点（墨黑 / 蓝图纸蓝），大小按序号微差 */
+  for (let i = 0; i < 24; i++) {
+    const a = (TWO_PI / 24) * i;
+    const r = R * 0.72;
+    fill(i % 2 === 0 ? C.ink : C.blue);
+    noStroke();
+    circle(cos(a) * r, sin(a) * r, R * (i % 4 === 0 ? 0.038 : 0.022));
+  }
+
+  /* 5. 48 根外圈刻度，最外层的节拍 */
+  for (let i = 0; i < 48; i++) {
+    const a = (TWO_PI / 48) * i;
+    const long = i % 4 === 0;
+    const r1 = R * 0.94;
+    const r2 = r1 + (long ? R * 0.075 : R * 0.04);
+    stroke(long ? C.ink : C.grey);
+    strokeWeight(long ? 1.6 : 1);
+    line(cos(a) * r1, sin(a) * r1, cos(a) * r2, sin(a) * r2);
+  }
+
+  /* 6. 中心下方的微型注记 */
+  noStroke();
+  fill(C.ink);
+  textFont('monospace');
+  textSize(9);
+  textAlign(CENTER, CENTER);
+  text('S T A T I C   /   0 1', 0, R * 0.26);
+
+  pop();
+}
+
+/* 蓝图点阵：24px 与 120px 两级，两层嵌套 for 循环 */
+function blueprintGrid() {
+  background(C.paper);
+  for (let x = 0; x <= width; x += 24) {
+    for (let y = 0; y <= height; y += 24) {
+      noStroke();
+      if (x % 120 === 0 && y % 120 === 0) {
+        fill(27, 58, 107, 30);
+        circle(x, y, 3);
+      } else if (x % 120 === 0 || y % 120 === 0) {
+        fill(27, 58, 107, 15);
+        circle(x, y, 1.8);
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>
