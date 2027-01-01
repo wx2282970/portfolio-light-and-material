@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unequaled Almanac — Form Study 01</title>
+
+  <!-- 字体：走自托管镜像，失败时回落到系统黑体/宋体 -->
+  <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;900&family=Archivo:wght@400;500;600;700&display=swap" />
+
+  <!-- p5 本地库：离线也能打开，不依赖 CDN -->
+  <script src="p5.js"></script>
+  <!-- 关闭 p5 的画布自检（file:// 下会尝试 fetch 脚本而报错） -->
+  <script>p5.disableFriendlyErrors = true; p5.disableSketchChecker = true;</script>
+  <!-- p5.sound.min.js 随作业一并保留（本作品无音频，未加载） -->
+
+  <link rel="stylesheet" type="text/css" href="style.css" />
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <div class="caption">Plate 01 — circle · square · triangle</div>
+    </div>
+
+    <aside class="panel">
+      <div class="brand">Unequaled Almanac / Studio Print</div>
+      <h1 class="title">构成练习</h1>
+      <p class="sub">三种基本形的比例、断裂与套色叠印。移动鼠标改变切割与密度，空格保存。</p>
+
+      <div class="rule"></div>
+
+      <div class="row"><span class="lab">切割 Cut</span><span class="val" id="vCut">0.50</span></div>
+      <input type="range" id="cut" min="0" max="1" step="0.01" value="0.5" />
+
+      <div class="row"><span class="lab">密度 Density</span><span class="val" id="vDen">0.55</span></div>
+      <input type="range" id="den" min="0" max="1" step="0.01" value="0.55" />
+
+      <div class="row"><span class="lab">套色 Ink</span><span class="val" id="vPal">朱拓</span></div>
+      <div class="swatches" id="swatches"></div>
+
+      <div class="toggles">
+        <button class="tg" id="tgGrid" aria-pressed="true">网格</button>
+        <button class="tg" id="tgGrain" aria-pressed="true">纸纹</button>
+        <button class="tg" id="tgAnim" aria-pressed="true">呼吸</button>
+      </div>
+
+      <div class="acts">
+        <button class="btn primary" id="save4k">导出 4K PNG <span>3040 × 4560</span></button>
+        <button class="btn" id="save2x">导出 2× PNG <span>1520 × 2280</span></button>
+        <button class="btn" id="roll">重新生成 <span>Seed</span></button>
+      </div>
+
+      <div class="keys">
+        <b>SPACE</b> 保存 · <b>R</b> 重新生成 · <b>G</b> 网格 · <b>鼠标</b> X 切割 / Y 密度
+      </div>
+    </aside>
+  </div>
+
+  <script src="sketch.js"></script>
+</body>
+</html>
