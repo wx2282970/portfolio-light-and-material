@@ -1,0 +1,70 @@
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #D3CEC3;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background:
+    radial-gradient(125% 95% at 50% -10%, #EAE6DC 0%, #D5D0C4 55%, #C3BEB3 100%);
+  -webkit-font-smoothing: antialiased;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+#stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+/* canvas 由 p5 以内联宽高锁定为 380×570，这里按视口等比放大显示 */
+canvas {
+  display: block;
+  height: min(84vh, 84vw * 1.5) !important;
+  width: auto !important;
+  box-shadow:
+    0 34px 74px rgba(31, 27, 20, 0.30),
+    0 8px 18px rgba(31, 27, 20, 0.16);
+}
+
+.hint {
+  display: flex;
+  gap: 18px;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(31, 27, 20, 0.42);
+  user-select: none;
+}
+
+.hint span {
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(31, 27, 20, 0.14);
+}
+
+.back {
+  position: fixed; right: 24px; top: 20px; z-index: 10;
+  font-size: 13px; letter-spacing: 1px; text-decoration: none;
+  color: rgba(31, 27, 20, 0.55);
+}
+.back:hover { color: #C7221A; }
+
+/* 被作品集 iframe 内嵌时（?embed=1），隐去返回链接，避免与外壳重复 */
+.embed .back { display: none; }
+
+@media (max-width: 640px) {
+  .frame { gap: 14px; }
+  .hint { display: none; }
+}
