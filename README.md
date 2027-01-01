@@ -1,6 +1,6 @@
 # 光与材质 · 数字媒体作品集（Light & Material）
 
-王嘉毅（Wang Jiayi）的数字媒体作品集：一个不依赖任何图片文件、用代码实时生成画面的单页站点，加上两件主作品与四件课程练习的完整源码与素材包。
+王嘉毅（Wang Jiayi）的数字媒体作品集：一个不依赖任何图片文件、用代码实时生成画面的单页站点，加上两件主作品与四件课程练习的完整源码与素材包。当前版本 **v2.6.1**。
 
 - **在线访问（GitHub Pages）**：https://wx2282970.github.io/portfolio-light-and-material/
 - **入口文件**：`index.html`（站点入口，内容与 `作品集-光与材质.html` 一致）
@@ -103,7 +103,7 @@ Copy-Item -LiteralPath '.\作品集-光与材质.html' -Destination '.\index.htm
 
 ## 七、已知限制
 
-1. 页脚邮箱仍为占位 `your-email@example.com`，4 个社交链接为 `#`，学号未填。
+1. 页脚联系区当前指向 GitHub 主页（`github.com/wx2282970`），未填邮箱与 Behance；如需补充，改 `作品集-光与材质.html` 后同步 `index.html`。
 2. 主页的作品截图走 `media.doubao.com` 外链，若该 CDN 不可达，页面本身的 canvas 画面仍正常，仅大图缺失；仓库内 `assets/gallery/` 留有同款截图可替换为相对路径。
 3. `assets/course/three/` 为早期练习，主页未挂入口，仅作存档。
 4. PARRY 资产包含 `.wav` 原始音频与 `.blend` 工程，仓库约 50 MB；克隆时请预留空间。
