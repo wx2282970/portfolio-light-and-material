@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Work 04 · 3D 护盾折返（Three.js）</title>
+<script src="https://fastly.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<style>
+  /* Archive & Blueprint 设计系统 · 与作品集同源 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #F2F0EA; --ink: #121316; --ink-2: #56574F;
+    --red: #D8232A; --blue: #1B3A6B;
+    --line: rgba(18, 19, 22, .16);
+    --sans: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --display: "Helvetica Neue", "Arial Black", Impact, system-ui, sans-serif;
+  }
+  html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  #scene { display: block; }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    position: fixed; left: 24px; top: 22px; z-index: 5; pointer-events: none;
+    padding-left: 14px; border-left: 6px solid var(--ink);
+  }
+  .hud-row { display: flex; align-items: baseline; gap: 12px; }
+  .hud-row + .hud-row { margin-top: 6px; }
+  .hud .label {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2);
+  }
+  .hud .score { font-family: var(--dispLay, var(--display)); font-size: 30px; font-weight: 900; font-style: italic; letter-spacing: -.02em; }
+  .hud .pips { font-size: 15px; letter-spacing: 5px; color: var(--red); }
+  .hud .tip {
+    margin-top: 12px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em;
+    line-height: 2; text-transform: uppercase; color: var(--ink-2); max-width: 260px;
+  }
+  .hud .tip em { font-style: normal; border: 1px solid var(--line); padding: 0 5px; color: var(--ink); }
+
+  .hud-right {
+    position: fixed; right: 24px; top: 22px; z-index: 5; pointer-events: none;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-2); text-align: right; line-height: 2;
+  }
+  .hud-right b { color: var(--ink); font-weight: 700; }
+  .hud-right .live { display: inline-flex; align-items: center; gap: 7px; }
+  .hud-right .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .26; } }
+
+  /* ---------- 开始 / 结束遮罩 ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(242, 240, 234, .45);
+    padding: 32px;
+  }
+  .overlay .panel {
+    position: relative; max-width: 660px; width: 100%;
+    background: #FBFAF5; border: 1px solid rgba(18,19,22,.28);
+    padding: 44px 40px 38px; text-align: left;
+    box-shadow: 12px 12px 0 rgba(18,19,22,.9);
+  }
+  .overlay .panel::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ink);
+  }
+  .overlay .tag {
+    font-family: var(--mono); font-size: 10.5px; font-style: italic; letter-spacing: .4em;
+    text-transform: uppercase; color: var(--ink-2);
+  }
+  .overlay h1 {
+    font-family: var(--display); font-weight: 900; font-style: italic; text-transform: uppercase;
+    font-size: clamp(34px, 6vw, 62px); line-height: .88; letter-spacing: -.045em; margin: 14px 0 4px;
+  }
+  .overlay h1 i { color: var(--red); font-style: italic; }
+  .overlay .cn { font-size: 15px; font-weight: 600; letter-spacing: .06em; margin-bottom: 14px; }
+  .overlay p { font-size: 14.5px; line-height: 1.85; color: var(--ink-2); max-width: 500px; }
+  .overlay p b { color: var(--ink); }
+  .overlay button {
+    margin-top: 26px; padding: 13px 36px; border: 1px solid var(--ink); background: var(--ink);
+    color: var(--paper); font-family: var(--mono); font-size: 12px; letter-spacing: .22em;
+    text-transform: uppercase; cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s;
+  }
+  .overlay button:hover { box-shadow: 6px 6px 0 rgba(216,35,42,.9); transform: translate(-1px,-1px); }
+  .overlay button:active { transform: translate(0,0); box-shadow: none; }
+  .overlay .meta-row {
+    margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(18,19,22,.14);
+    display: flex; gap: 18px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2);
+  }
+  .overlay .final {
+    font-family: var(--display); font-weight: 900; font-style: italic; font-size: 64px;
+    line-height: 1; letter-spacing: -.04em; color: var(--red); margin: 6px 0 2px;
+  }
+  .hidden { display: none !important; }
+
+  @media (max-width: 700px) {
+    .hud-right { display: none; }
+    .overlay .panel { padding: 30px 22px 26px; box-shadow: 8px 8px 0 rgba(18,19,22,.9); }
+    .hud { left: 16px; top: 16px; }
+    .hud .score { font-size: 24px; }
+  }
+  /* 被作品集 iframe 内嵌（高度只有 540px）时收紧开局卡片，避免撑破 */
+  @media (max-height: 620px) {
+    .overlay { padding: 14px 18px; }
+    .overlay .panel { padding: 22px 24px 20px; box-shadow: 6px 6px 0 rgba(18,19,22,.9); max-width: 520px; }
+    .overlay .tag { font-size: 9px; letter-spacing: .3em; }
+    .overlay h1 { font-size: clamp(24px, 5vw, 38px); margin: 8px 0 2px; }
+    .overlay .cn { font-size: 12.5px; margin-bottom: 6px; }
+    .overlay p { font-size: 12px; line-height: 1.7; max-width: none; }
+    .overlay button { margin-top: 14px; padding: 9px 24px; font-size: 10.5px; }
+    .overlay .meta-row { margin-top: 12px; padding-top: 9px; font-size: 8.5px; gap: 12px; }
+    .overlay .final { font-size: 40px; }
+    .hud .tip { display: none; }
+    .hud-right { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud">
+  <div class="hud-row"><span class="label">Score</span><span class="score" id="score">0</span></div>
+  <div class="hud-row"><span class="label">Life</span><span class="pips" id="pips">◆◆◆</span></div>
+  <div class="tip">鼠标 / <em>A</em><em>D</em> 移动机体　按住 <em>SPACE</em> 举盾折返<br>按住左键拖拽可环绕观察场景</div>
+</div>
+
+<div class="hud-right">
+  <div class="live"><i></i>System Live</div>
+  <div>Plate 04 · Three.js</div>
+  <div>Mode / <b id="modeText">Standby</b></div>
+</div>
+
+<div id="startOverlay" class="overlay">
+  <div class="panel">
+    <div class="tag">Plate 04 · Three.js 3D</div>
+    <h1>Shield<br />Deflect<i>.</i></h1>
+    <div class="cn">护盾折返 · 三维街机小品</div>
+    <p>敌机自远处逼近并开火。移动机体躲开弹道，<b>按住空格</b>展开护盾把子弹原路折返，反弹击毁敌机得分。生命耗尽结束，可重开一局。</p>
+    <button id="startBtn">开始游戏</button>
+    <div class="meta-row"><span>Standard Material</span><span>3 Lights</span><span>Orbit Camera</span><span>Score / Life / Restart</span></div>
+  </div>
+</div>
+
+<div id="overOverlay" class="overlay hidden">
+  <div class="panel">
+    <div class="tag">Plate 04 · Mission Over</div>
+    <h1>Game<i>Over.</i></h1>
+    <div class="cn">本局结束 · 最终分数</div>
+    <p class="final" id="finalScore">0</p>
+    <p>弹道折返是唯一的得分手段：不举盾只能躲，举盾才有分。</p>
+    <button id="restartBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     一、配置：纸面配色（纸白 / 墨黑 / 朱红 / 蓝图纸蓝 / 灰）
+     ========================================================= */
+  const CONFIG = {
+    playerZ: 0,
+    playerHalfWidth: 6,
+    playerSpeed: 10,
+    enemySpawnGap: 1.4,
+    enemySpeed: 3.2,
+    bulletSpeed: 12,
+    reflectedSpeed: 16,
+    maxLife: 3,
+    shieldRange: 2.2,
+    colors: {
+      paper: 0xf2f0ea,
+      ink:   0x121316,
+      red:   0xd8232a,
+      blue:  0x1b3a6b,
+      grey:  0x9a9b92,
+      grid:  0x94a3b9
+    }
+  };
+
+  /* =========================================================
+     二、全局状态
+     ========================================================= */
+  let scene, camera, renderer;
+  let player, shieldMesh, engineGlow;
+  let enemies = [];
+  let bullets = [];
+  let starField, grid;
+  let state = 'start';
+  let score = 0, life = CONFIG.maxLife;
+  let elapsed = 0, spawnTimer = 0;
+  let invincible = 0;
+  let camYaw = 0;
+  let keys = {};
+  let pointerX = 0;
+  let dragging = false;
+
+  const scoreEl = document.getElementById('score');
+  const pipsEl = document.getElementById('pips');
+  const modeEl = document.getElementById('modeText');
+
+  /* 线稿描边：给实体加一层边线，形成「制图稿」的观感 */
+  function addEdges(mesh, color, opacity) {
+    const edges = new THREE.EdgesGeometry(mesh.geometry, 25);
+    const line = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity === undefined ? 0.55 : opacity })
+    );
+    mesh.add(line);
+    return line;
+  }
+
+  /* =========================================================
+     三、场景初始化：渲染器、相机、灯光、背景层
+     ========================================================= */
+  function initScene() {
+    const canvas = document.getElementById('scene');
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(CONFIG.colors.paper);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(CONFIG.colors.paper, 26, 88);
+
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 6.2, 12);
+
+    // 灯光：环境光 + 平行光（带阴影）+ 补光 + 玩家点光
+    scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+    const key = new THREE.DirectionalLight(0xffffff, 1.05);
+    key.position.set(6, 18, 9);
+    key.castShadow = true;
+    key.shadow.mapSize.width = 1024;
+    key.shadow.mapSize.height = 1024;
+    key.shadow.camera.left = -15;
+    key.shadow.camera.right = 15;
+    key.shadow.camera.top = 15;
+    key.shadow.camera.bottom = -15;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 60;
+    key.shadow.bias = -0.0008;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe6f2, 0.35);
+    fill.position.set(-8, 4, 6);
+    scene.add(fill);
+    const glow = new THREE.PointLight(CONFIG.colors.red, 0.55, 26);
+    glow.position.set(0, 2.4, 2);
+    scene.add(glow);
+
+    buildStarField();
+    buildGrid();
+    buildPlayer();
+    bindInput();
+    window.addEventListener('resize', onResize);
+  }
+
+  // 纸面上的「尘点」：三点色，尺寸很小，只做纵深参照
+  function buildStarField() {
+    const count = 300;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const palette = [
+      new THREE.Color(CONFIG.colors.ink),
+      new THREE.Color(CONFIG.colors.blue),
+      new THREE.Color(CONFIG.colors.grey)
+    ];
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 130;
+      pos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+      pos[i * 3 + 2] = -Math.random() * 85;
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({ size: 0.16, transparent: true, opacity: 0.45, vertexColors: true });
+    starField = new THREE.Points(geo, mat);
+    scene.add(starField);
+  }
+
+  // 蓝图地面网格 + 一张只接收阴影的透明地台，让机体「落」在纸面上
+  function buildGrid() {
+    grid = new THREE.GridHelper(150, 34, CONFIG.colors.grid, CONFIG.colors.grid);
+    grid.position.y = -2.2;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.72;
+    scene.add(grid);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 220),
+      new THREE.ShadowMaterial({ opacity: 0.16 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -2.44;
+    ground.material.depthWrite = false;
+    ground.receiveShadow = true;
+    scene.add(ground);
+  }
+
+  /* =========================================================
+     四、物体创建：玩家机体 + 护盾 + 引擎
+     ========================================================= */
+  function buildPlayer() {
+    player = new THREE.Group();
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: CONFIG.colors.ink, metalness: 0.35, roughness: 0.42
+    });
+
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 4), bodyMat);
+    body.rotation.x = -Math.PI / 2;
+    body.castShadow = true;
+    player.add(body);
+    addEdges(body, CONFIG.colors.ink, 0.5);
+
+    // 立鳍：给俯视视角一个明确的三维轮廓
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.86, 0.62), bodyMat);
+    fin.position.set(0, 0.42, -0.18);
+    fin.castShadow = true;
+    player.add(fin);
+    addEdges(fin, CONFIG.colors.ink, 0.35);
+
+    const wingGeo = new THREE.BoxGeometry(1.6, 0.12, 0.8);
+    const wingL = new THREE.Mesh(wingGeo, bodyMat);
+    wingL.position.set(-1.1, 0, -0.3);
+    wingL.castShadow = true;
+    player.add(wingL);
+    addEdges(wingL, CONFIG.colors.ink, 0.4);
+
+    const wingR = new THREE.Mesh(wingGeo, bodyMat);
+    wingR.position.set(1.1, 0, -0.3);
+    wingR.castShadow = true;
+    player.add(wingR);
+    addEdges(wingR, CONFIG.colors.ink, 0.4);
+
+    // 引擎点：朱红
+    engineGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 12, 12),
+      new THREE.MeshStandardMaterial({ color: CONFIG.colors.red, emissive: CONFIG.colors.red, emissiveIntensity: 0.85 })
+    );
+    engineGlow.position.set(0, 0, -1.1);
+    player.add(engineGlow);
+
+    // 护盾：蓝图纸蓝圆环，举盾时显示
+    shieldMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.6, 0.07, 10, 40),
+      new THREE.MeshStandardMaterial({
+        color: CONFIG.colors.blue, metalness: 0.5, roughness: 0.3,
+        emissive: CONFIG.colors.blue, emissiveIntensity: 0.28, transparent: true, opacity: 0.92
+      })
+    );
+    shieldMesh.position.set(0, 0, -1.2);
+    shieldMesh.visible = false;
+    player.add(shieldMesh);
+
+    player.position.set(0, 0, CONFIG.playerZ);
+    scene.add(player);
+  }
+
+  // 敌机：三〜四种多面体，朱红实体 + 墨黑线稿，缩放入场
+  function spawnEnemy() {
+    const geos = [
+      new THREE.IcosahedronGeometry(0.95, 0),
+      new THREE.OctahedronGeometry(1.0, 0),
+      new THREE.TetrahedronGeometry(1.05, 0)
+    ];
+    const color = Math.random() > 0.22 ? CONFIG.colors.red : CONFIG.colors.blue;
+    const mat = new THREE.MeshStandardMaterial({
+      color: color, metalness: 0.4, roughness: 0.45,
+      emissive: color, emissiveIntensity: 0.12
+    });
+    const mesh = new THREE.Mesh(geos[Math.floor(Math.random() * geos.length)], mat);
+    mesh.castShadow = true;
+    addEdges(mesh, CONFIG.colors.ink, 0.55);
+    mesh.position.set((Math.random() - 0.5) * 16, 0, -55 - Math.random() * 10);
+    mesh.scale.setScalar(0.2);
+    scene.add(mesh);
+    enemies.push({ mesh: mesh, hp: 1, cooldown: 1 + Math.random(), bob: Math.random() * Math.PI * 2 });
+  }
+
+  // 弹道：实心球 + 尾部两点；折返后由朱红转为蓝图纸蓝
+  function spawnBullet(x, z, reflected) {
+    const group = new THREE.Group();
+    const color = reflected ? CONFIG.colors.blue : CONFIG.colors.red;
+    const mat = new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.5 });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), mat);
+    group.add(core);
+
+    const tailMat = new THREE.MeshStandardMaterial({ color: color, transparent: true, opacity: 0.42 });
+    const t1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), tailMat);
+    t1.position.z = 0.42; group.add(t1);
+    const t2 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), tailMat);
+    t2.position.z = 0.82; group.add(t2);
+
+    group.position.set(x, 0, z);
+    scene.add(group);
+    bullets.push({ mesh: group, reflected: reflected, vz: reflected ? -CONFIG.reflectedSpeed : CONFIG.bulletSpeed, vx: 0 });
+  }
+
+  function paintBullet(group, color) {
+    group.traverse(function (o) {
+      if (o.material) {
+        o.material.color.setHex(color);
+        if (o.material.emissive) o.material.emissive.setHex(color);
+      }
+    });
+  }
+
+  /* =========================================================
+     五、输入处理：移动 / 举盾 / 拖拽视角
+     ========================================================= */
+  function bindInput() {
+    window.addEventListener('keydown', function (e) {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key === ' ') e.preventDefault();
+    });
+    window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+
+    const canvas = document.getElementById('scene');
+    canvas.addEventListener('mousemove', function (e) {
+      pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+      if (dragging) camYaw += e.movementX * 0.005;
+    });
+    canvas.addEventListener('mousedown', function () { dragging = true; });
+    window.addEventListener('mouseup', function () { dragging = false; });
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('restartBtn').addEventListener('click', restartGame);
+  }
+
+  function shieldActive() { return keys[' '] === true; }
+
+  /* =========================================================
+     六、游戏流程：开始 / 重开 / 结束
+     ========================================================= */
+  function startGame() {
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('overOverlay').classList.add('hidden');
+    resetState();
+    state = 'playing';
+    if (modeEl) modeEl.textContent = 'Playing';
+  }
+
+  function restartGame() {
+    enemies.forEach(function (e) { scene.remove(e.mesh); });
+    bullets.forEach(function (b) { scene.remove(b.mesh); });
+    enemies = []; bullets = [];
+    document.getElementById('overOverlay').classList.add('hidden');
+    resetState();
+    state = 'playing';
+    if (modeEl) modeEl.textContent = 'Playing';
+  }
+
+  function resetState() {
+    score = 0; life = CONFIG.maxLife; elapsed = 0; spawnTimer = 0; invincible = 0;
+    scoreEl.textContent = score;
+    renderPips();
+    player.position.set(0, 0, CONFIG.playerZ);
+  }
+
+  function renderPips() {
+    pipsEl.textContent = '◆'.repeat(Math.max(0, life)) + '◇'.repeat(Math.max(0, CONFIG.maxLife - life));
+  }
+
+  function gameOver() {
+    state = 'over';
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('overOverlay').classList.remove('hidden');
+    if (modeEl) modeEl.textContent = 'Over';
+  }
+
+  /* =========================================================
+     七、主循环：更新玩家、敌机、弹道与碰撞
+     ========================================================= */
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (state === 'playing') {
+      elapsed += dt;
+      updatePlayer(dt);
+      updateEnemies(dt);
+      updateBullets(dt);
+      handleCollisions();
+    }
+
+    camera.position.x = player.position.x * 0.4 + Math.sin(camYaw) * 10;
+    camera.position.z = 12;
+    camera.lookAt(player.position.x, 0, 0);
+
+    renderer.render(scene, camera);
+  }
+
+  function updatePlayer(dt) {
+    const targetX = pointerX * CONFIG.playerHalfWidth;
+    player.position.x += (targetX - player.position.x) * Math.min(1, dt * 6);
+    let move = 0;
+    if (keys['a'] || keys['arrowleft']) move -= 1;
+    if (keys['d'] || keys['arrowright']) move += 1;
+    player.position.x += move * CONFIG.playerSpeed * dt;
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -CONFIG.playerHalfWidth, CONFIG.playerHalfWidth);
+
+    shieldMesh.visible = shieldActive();
+    shieldMesh.rotation.z += dt * 1.6;
+    engineGlow.scale.setScalar(1 + Math.sin(elapsed * 8) * 0.18);
+
+    player.visible = invincible > 0 ? Math.floor(invincible * 12) % 2 === 0 : true;
+
+    if (invincible > 0) invincible -= dt;
+  }
+
+  function updateEnemies(dt) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = CONFIG.enemySpawnGap;
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.mesh.position.z += CONFIG.enemySpeed * dt;
+      e.mesh.rotation.y += dt * 1.2;
+      e.mesh.position.y = Math.sin(elapsed * 2 + e.bob) * 0.28;
+      const s = Math.min(1, e.mesh.scale.x + dt * 2);
+      e.mesh.scale.setScalar(s);
+      e.cooldown -= dt;
+
+      if (e.cooldown <= 0 && e.mesh.position.z > -20 && e.mesh.position.z < -5) {
+        spawnBullet(e.mesh.position.x, e.mesh.position.z, false);
+        e.cooldown = 1.6;
+      }
+
+      if (e.mesh.position.distanceTo(player.position) < 1.6) {
+        damagePlayer();
+        removeEnemy(i);
+        continue;
+      }
+      if (e.mesh.position.z > 12) removeEnemy(i);
+    }
+  }
+
+  function updateBullets(dt) {
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.mesh.position.z += b.vz * dt;
+      b.mesh.position.x += b.vx * dt;
+      if (b.mesh.position.z > 15 || b.mesh.position.z < -70) {
+        scene.remove(b.mesh);
+        bullets.splice(i, 1);
+      }
+    }
+  }
+
+  function handleCollisions() {
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+
+      if (!b.reflected) {
+        if (shieldActive() && b.mesh.position.distanceTo(player.position) < CONFIG.shieldRange) {
+          b.reflected = true;
+          b.vz = -CONFIG.reflectedSpeed;
+          paintBullet(b.mesh, CONFIG.colors.blue);
+          continue;
+        }
+        if (invincible <= 0 && b.mesh.position.distanceTo(player.position) < 1.2) {
+          damagePlayer();
+          scene.remove(b.mesh);
+          bullets.splice(i, 1);
+          continue;
+        }
+      } else {
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const e = enemies[j];
+          if (b.mesh.position.distanceTo(e.mesh.position) < 1.3) {
+            score += 10;
+            scoreEl.textContent = score;
+            removeEnemy(j);
+            scene.remove(b.mesh);
+            bullets.splice(i, 1);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  function damagePlayer() {
+    if (invincible > 0) return;
+    life -= 1;
+    invincible = 1.2;
+    renderPips();
+    if (life <= 0) gameOver();
+  }
+
+  function removeEnemy(index) {
+    scene.remove(enemies[index].mesh);
+    enemies.splice(index, 1);
+  }
+
+  function onResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  initScene();
+  animate();
+})();
+</script>
+</body>
+</html>
