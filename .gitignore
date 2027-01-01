@@ -1,0 +1,16 @@
+# 系统与编辑器缓存
+Thumbs.db
+Desktop.ini
+.DS_Store
+ehthumbs.db
+*.tmp
+*.log
+*.bak
+
+# 本地预览与打包产物
+_site/
+dist/
+*.zip
+
+# 依赖目录（本仓库为纯静态项目，正常不应出现）
+node_modules/
