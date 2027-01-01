@@ -1,0 +1,61 @@
+{
+  "references": [
+    {
+      "id": 1,
+      "fact": "游戏名 PARRY · 偏折协议 Deflect Protocol，版本 4.0.0；类型为 2D 弹幕街机护盾折返反杀；单文件 HTML5 Canvas + 原生 JS，window.PARRY.mount(el, opts) 可嵌入任意网页",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "title/VERSION/PARRY.mount", "evidence": "VERSION='4.0.0'; PARRY.mount=function(el,options){...}"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 2,
+      "fact": "13 敌型：drifter 游猎 hp4/r20/速74/分14/射1.9；spinner 旋轮 hp7/r23/速38/分22/射2.5；chaser 突刺 hp5/r18/速158/分16；sentinel 哨兵 hp8/r22/速28/分26/射3.4；splitter 裂体 hp8/r25/速54/分20/射2.8；shielder 盾卫 hp12/r27/速48/分30/射2.2；minelay 布雷 hp6/r22/速42/分24/射3.0；blink 闪现 hp6/r19/速66/分24/射2.6；healer 再生 hp5/r20/速46/分32；bomber 爆破 hp5/r21/速112/分18；warden 守卫者 BOSS hp150/r64/速24/分400；mini 碎片 hp2/r11/速92/分7；pod 再生体 hp3/r13/速56/分10",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "TYPES 表", "evidence": "TYPES={drifter:{hp:4,r:20,...},...}"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 3,
+      "fact": "12 张升级卡：radius 护盾半径+16%、energy 能量+20/回复+25%、window 完美窗口+50%(金)、power 折返伤害+45%、dash 冲刺伤害+60%、cd 冷却-28%、phase 时滞持续+45%、od 过载充能+40%、magnet 拾取半径+80%、combo 连击衰减-40%、life 生命+1(金)、pierce 折返穿透+1(金)；波2起每非5波清后三选一，按键1/2/3",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "CARDS / openCards", "evidence": "CARDS=[{id:'radius',...},...]; rollCards(3); 点卡片或按1/2/3"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 4,
+      "fact": "6 种波次变体：none 标准波、rush 狂潮 敌人+40%/分+25%、fast 全速弹 弹速+40%/分+30%、dry 枯竭 能量回复-40%/分+45%、heavy 重甲 敌人+1血/分+35%、swarm 蜂群 数量翻倍/单体-1血/分+30%；每4波随机抽取一个",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "MUTATORS / nextWave", "evidence": "MUTATORS=[...]; if(n%4===0) G.mut=pick(MUTATORS.slice(1))"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 5,
+      "fact": "四技能：SPACE PARRY 举盾折返，完美格挡窗口 0.18s；SHIFT DASH 穿刺冲刺，冷却1.8s、位移0.2s、无敌0.26s；C PHASE 时滞，冷却15s、世界减速到0.34、持续1.15s；E OVERDRIVE 过载，充能100、持续5s、得分×1.5",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "tryDash/tryPhase/tryOverdrive/P.energyMax", "evidence": "dashCd=1.8*P.cdMul; phaseCd=15*P.cdMul; slowTarget=0.34; G.odT=5; mult*1.5"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 6,
+      "fact": "玩家初始 3 命（上限5）、能量100、连击窗口3.4s、折返伤害基准1；击杀清波奖励 80+波次×22；敌人随波次解锁：波1 drifter/chaser，波3 spinner/splitter，波5 sentinel/shielder，波8 minelay/blink，波11 healer/bomber；每5波出现 BOSS warden",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "makePlayer/pickType/startWave", "evidence": "lives:3; maxLives:5; comboT=3.4*P.comboDecay; pickType(wave); n%5===0 spawnEnemy('warden')"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 7,
+      "fact": "5 类掉落：energy 能量球、score 分数、frenzy 狂暴、life 生命(稀有)、od 过载充能；拾取受拾取半径影响，连击倍率 1+连击×0.12，狂暴×2，过载×1.5，变体分数加成",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "dropAt/mult/addScore", "evidence": "types=['energy','energy','score','frenzy','life']; mult()=1+combo*0.12; odT>0 ×1.5"}],
+      "kind": "direct",
+      "status": "源码确认"
+    },
+    {
+      "id": 8,
+      "fact": "技术实现：Canvas 2D + requestAnimationFrame；状态机 idle/playing/cards/clear/gameover；对象数组管理敌我/弹幕/掉落/粒子；本地 Top5 最高分；响应式缩放 G.S；pointer 事件支持触屏；零外部依赖可嵌入",
+      "sources": [{"source": "parry-deflect-protocol.html", "locator": "G 状态/数组/loadBest/PARRY.mount", "evidence": "enemies:[]...; loadBest(); G.state; PARRY.mount(el,options)"}],
+      "kind": "direct",
+      "status": "源码确认"
+    }
+  ],
+  "gaps": ["课程 CDD 规范原文未提供，章节按通用游戏策划文档标准组织；三维模型、概念原画、BGM 等实物素材尚待制作，资产包内以规划清单与规格说明占位。"]
+}
