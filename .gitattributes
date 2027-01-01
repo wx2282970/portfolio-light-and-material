@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.html  text
+*.css   text
+*.js    text
+*.json  text
+*.txt   text
+*.md    text
+
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.wav   binary
+*.mp3   binary
+*.glb   binary
+*.blend binary
